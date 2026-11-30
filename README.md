@@ -1,58 +1,116 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Mini ERP – API de Pedidos e Estoque
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST em **Laravel 13** (PHP 8.3) para gerenciar clientes, produtos e pedidos, com baixa automática de estoque.
+Projeto de portfólio criado para praticar os padrões do Laravel; os dados e as regras são fictícios.
 
-## About Laravel
+## Funcionalidades
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- CRUD de **clientes** e **produtos**
+- **Pedidos** com vários itens: o preço unitário é gravado no momento da venda
+- **Controle de estoque transacional**: o pedido só é criado se todos os itens têm estoque; senão tudo é desfeito (rollback) e a API responde 422
+- Autenticação por token com **Laravel Sanctum** (login/logout)
+- Validação com **Form Requests**; respostas JSON padronizadas com **API Resources**
+- Migrations, factories e seeder com dados de demonstração
+- Testes automatizados (PHPUnit)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+PHP 8.3 · Laravel 13 · Sanctum · SQLite (padrão, trocável por MySQL) · PHPUnit
 
-## Learning Laravel
+## Como rodar
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Pré-requisitos: PHP 8.3+ (extensões `pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`) e Composer.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone <url-do-repositorio>
+cd laravel-mini-erp
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+No Windows (PowerShell), troque `cp` por `copy`. O arquivo `database/database.sqlite` é criado pela migration se não existir.
 
-## Contributing
+A API fica em `http://127.0.0.1:8000/api`. O seeder cria o usuário `admin@example.com` (senha `password`, apenas para uso local), 10 clientes e 20 produtos.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Usando MySQL
 
-## Code of Conduct
+No `.env`, troque `DB_CONNECTION=mysql` e informe `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD`; depois rode `php artisan migrate --seed`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Testes
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Cobrem autenticação, CRUD de clientes e produtos, validações e a regra de estoque (incluindo que o pedido recusado não altera o estoque nem cria registros).
 
-## License
+## Endpoints
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Todas as rotas, exceto `login`, exigem o header `Authorization: Bearer <token>`. Envie sempre `Accept: application/json`.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/login` | Devolve o token (limite de 5 tentativas/minuto) |
+| POST | `/api/logout` | Revoga o token atual |
+| GET/POST | `/api/customers` | Lista (paginada) / cria cliente |
+| GET/PUT/PATCH/DELETE | `/api/customers/{id}` | Detalha / atualiza / remove |
+| GET/POST | `/api/products` | Lista (paginada) / cria produto |
+| GET/PUT/PATCH/DELETE | `/api/products/{id}` | Detalha / atualiza / remove |
+| GET | `/api/orders`, `/api/orders/{id}` | Lista / detalha pedidos |
+| POST | `/api/orders` | Cria pedido e dá baixa no estoque |
+
+### Exemplo
+
+```bash
+# 1. login
+curl -X POST http://127.0.0.1:8000/api/login \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"password"}'
+# {"token":"1|abc..."}
+
+# 2. criar pedido
+curl -X POST http://127.0.0.1:8000/api/orders \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"customer_id":1,"items":[{"product_id":1,"quantity":2}]}'
+```
+
+Resposta (201):
+
+```json
+{
+  "data": {
+    "id": 1,
+    "customer_id": 1,
+    "status": "pending",
+    "total": "20.00",
+    "items": [{ "product_id": 1, "quantity": 2, "unit_price": "10.00" }]
+  }
+}
+```
+
+Estoque insuficiente (422):
+
+```json
+{ "message": "Estoque insuficiente para Produto X (disponível: 1).", "errors": { "items": ["..."] } }
+```
+
+## Estrutura
+
+```
+app/Http/Controllers/Api/   controllers (Auth, Customer, Product, Order)
+app/Http/Requests/          validação (Form Requests)
+app/Http/Resources/         formato das respostas JSON
+app/Models/                 Customer, Product, Order, OrderItem (relacionamentos Eloquent)
+database/                   migrations, factories e seeder
+tests/Feature/              testes da API
+```
+
+## Limitações conhecidas
+
+- Excluir um cliente que já tem pedidos retorna erro (falta definir a regra: bloquear ou *soft delete*).
+- O `lockForUpdate` que evita vendas simultâneas do mesmo estoque só tem efeito em MySQL/PostgreSQL, não em SQLite.
+- Não há controle de perfis/permissões: qualquer usuário autenticado acessa tudo.
