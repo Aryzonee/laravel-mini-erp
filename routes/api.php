@@ -9,3 +9,7 @@ Route::get('/user', function (Request $request) {
 
 Route::apiResource('products', App\Http\Controllers\Api\ProductController::class)
     ->middleware('auth:sanctum');
+
+Route::apiResource('orders', App\Http\Controllers\Api\OrderController::class)
+    ->only(['index', 'show', 'store'])
+    ->middleware('auth:sanctum');
