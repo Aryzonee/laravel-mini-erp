@@ -20,10 +20,14 @@ class StoreProductRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+      public function rules(): array
     {
         return [
-            //
+            'name'  => ['required', 'string', 'max:255'],
+            'sku'   => ['required', 'string', 'max:50', 'unique:products,sku'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['integer', 'min:0'],
         ];
     }
+  return true;
 }
