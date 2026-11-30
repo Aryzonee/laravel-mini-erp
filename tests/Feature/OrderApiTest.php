@@ -27,6 +27,31 @@ class OrderApiTest extends TestCase
         $this->assertSame(3, $product->fresh()->stock);
     }
 
-    // TODO (sua vez): estoque insuficiente deve dar 422, não criar pedido e não mexer no estoque
-    // public function test_recusa_pedido_sem_estoque(): void { ... }
+    public function test_recusa_pedido_sem_estoque(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $customer = Customer::factory()->create();
+
+        $product = Product::factory()->create([
+            'price' => 10,
+            'stock' => 1,
+        ]);
+
+        $this->postJson('/api/orders', [
+            'customer_id' => $customer->id,
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'quantity' => 5,
+                ],
+            ],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['items']);
+
+        $this->assertSame(1, $product->fresh()->stock);
+
+        $this->assertDatabaseCount('orders', 0);
+    }
 }
