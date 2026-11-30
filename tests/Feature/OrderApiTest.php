@@ -22,7 +22,9 @@ class OrderApiTest extends TestCase
         $this->postJson('/api/orders', [
             'customer_id' => $customer->id,
             'items' => [['product_id' => $product->id, 'quantity' => 2]],
-        ])->assertCreated()->assertJsonPath('data.total', '20.00');
+        ])->assertCreated()
+            ->assertJsonPath('data.total', '20.00')
+            ->assertJsonPath('data.status', 'pending');
 
         $this->assertSame(3, $product->fresh()->stock);
     }

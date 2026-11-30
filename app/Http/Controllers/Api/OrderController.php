@@ -53,6 +53,6 @@ class OrderController extends Controller
             return $order;
         });
 
-        return (new OrderResource($order->load('items')))->response()->setStatusCode(201);
+        return (new OrderResource($order->refresh()->load('items')))->response()->setStatusCode(201);
     }
 }

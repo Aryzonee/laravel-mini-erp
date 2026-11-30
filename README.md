@@ -64,6 +64,16 @@ Todas as rotas, exceto `login`, exigem o header `Authorization: Bearer <token>`.
 
 ### Exemplo
 
+Capturas reais da API local (login, listagem, pedido criado, pedido recusado por falta de estoque e a suíte de testes):
+
+![Login](docs/img/01-login.png)
+![Listar produtos](docs/img/02-listar-produtos.png)
+![Criar pedido](docs/img/03-criar-pedido.png)
+![Estoque insuficiente](docs/img/04-estoque-insuficiente.png)
+![Testes](docs/img/05-testes.png)
+
+Os mesmos passos com `curl`:
+
 ```bash
 # 1. login
 curl -X POST http://127.0.0.1:8000/api/login \
