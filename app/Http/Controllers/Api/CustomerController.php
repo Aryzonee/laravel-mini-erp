@@ -34,6 +34,10 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer)
     {
+        if ($customer->orders()->exists()) {
+            return response()->json(['message' => 'Cliente possui pedidos e não pode ser excluído.'], 409);
+        }
+
         $customer->delete();
 
         return response()->noContent();

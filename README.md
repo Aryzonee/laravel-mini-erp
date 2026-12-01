@@ -56,7 +56,7 @@ Todas as rotas, exceto `login`, exigem o header `Authorization: Bearer <token>`.
 | POST | `/api/login` | Devolve o token (limite de 5 tentativas/minuto) |
 | POST | `/api/logout` | Revoga o token atual |
 | GET/POST | `/api/customers` | Lista (paginada) / cria cliente |
-| GET/PUT/PATCH/DELETE | `/api/customers/{id}` | Detalha / atualiza / remove |
+| GET/PUT/PATCH/DELETE | `/api/customers/{id}` | Detalha / atualiza / remove (DELETE retorna 409 se o cliente tem pedidos) |
 | GET/POST | `/api/products` | Lista (paginada) / cria produto |
 | GET/PUT/PATCH/DELETE | `/api/products/{id}` | Detalha / atualiza / remove |
 | GET | `/api/orders`, `/api/orders/{id}` | Lista / detalha pedidos |
@@ -121,6 +121,5 @@ tests/Feature/              testes da API
 
 ## Limitações conhecidas
 
-- Excluir um cliente que já tem pedidos retorna erro (falta definir a regra: bloquear ou *soft delete*).
 - O `lockForUpdate` que evita vendas simultâneas do mesmo estoque só tem efeito em MySQL/PostgreSQL, não em SQLite.
 - Não há controle de perfis/permissões: qualquer usuário autenticado acessa tudo.

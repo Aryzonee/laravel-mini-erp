@@ -40,4 +40,25 @@ class CustomerApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.name', 'Ana Maria');
     }
+
+    public function test_nao_exclui_cliente_com_pedidos(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $customer = Customer::factory()->create();
+        $customer->orders()->create(['status' => 'pending']);
+
+        $this->deleteJson("/api/customers/{$customer->id}")->assertStatus(409);
+
+        $this->assertDatabaseHas('customers', ['id' => $customer->id]);
+    }
+
+    public function test_exclui_cliente_sem_pedidos(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $customer = Customer::factory()->create();
+
+        $this->deleteJson("/api/customers/{$customer->id}")->assertNoContent();
+
+        $this->assertDatabaseMissing('customers', ['id' => $customer->id]);
+    }
 }
