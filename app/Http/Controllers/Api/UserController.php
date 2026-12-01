@@ -16,7 +16,7 @@ class UserController extends Controller
     {
         Gate::authorize('viewAny', User::class);
 
-        return UserResource::collection(User::paginate(15));
+        return UserResource::collection(User::paginate(max(1, min(request()->integer('per_page', 15), 100))));
     }
 
     public function store(StoreUserRequest $request)

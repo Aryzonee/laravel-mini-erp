@@ -8,7 +8,9 @@ Projeto de portfólio criado para praticar os padrões do Laravel; os dados e as
 - CRUD de **clientes** e **produtos**
 - **Pedidos** com vários itens: o preço unitário é gravado no momento da venda
 - **Controle de estoque transacional**: o pedido só é criado se todos os itens têm estoque; senão tudo é desfeito (rollback) e a API responde 422
-- Autenticação por token com **Laravel Sanctum** (login/logout)
+- Autenticação por token com **Laravel Sanctum**: login, logout, cadastro público e recuperação de senha
+- Perfis de permissão (admin/vendedor) com Policies e gestão de usuários
+- Painel web simples em `/painel.html`
 - Validação com **Form Requests**; respostas JSON padronizadas com **API Resources**
 - Migrations, factories e seeder com dados de demonstração
 - Testes automatizados (PHPUnit)
@@ -62,6 +64,9 @@ Todas as rotas, exceto `login`, exigem o header `Authorization: Bearer <token>`.
 |---|---|---|
 | POST | `/api/login` | Devolve o token (limite de 5 tentativas/minuto) |
 | POST | `/api/logout` | Revoga o token atual |
+| POST | `/api/register` | Cadastro público (cria sempre um vendedor; limite de 5/minuto) |
+| POST | `/api/forgot-password` | Envia o link de redefinição (resposta igual exista o e-mail ou não) |
+| POST | `/api/reset-password` | Redefine a senha com o token recebido e revoga os tokens antigos |
 | GET/POST | `/api/customers` | Lista (paginada) / cria cliente |
 | GET/PUT/PATCH/DELETE | `/api/customers/{id}` | Detalha / atualiza / remove (DELETE retorna 409 se o cliente tem pedidos) |
 | GET/POST | `/api/products` | Lista (paginada) / cria produto |
@@ -79,6 +84,10 @@ Capturas reais da API local (login, listagem, pedido criado, pedido recusado por
 ![Criar pedido](docs/img/03-criar-pedido.png)
 ![Estoque insuficiente](docs/img/04-estoque-insuficiente.png)
 ![Testes](docs/img/05-testes.png)
+
+Painel web (`/painel.html`), uma página única sem build que consome a própria API: login, criação de pedido e listas de pedidos e produtos.
+
+![Painel](docs/img/06-painel.png)
 
 Os mesmos passos com `curl`:
 
@@ -142,7 +151,8 @@ Cada usuário tem um `role`: `admin` ou `seller` (padrão). As regras ficam em *
 
 O `role` não está no `#[Fillable]` do `User`: ele só é definido pelo `UserController`, que exige perfil de admin. A senha é gravada com hash e nunca aparece nas respostas. Trocar a senha ou o perfil de um usuário revoga os tokens dele, e um admin não pode excluir nem rebaixar a si mesmo (409). O seeder cria `admin@example.com` e `vendedor@example.com`, ambos com a senha `password` (uso local).
 
-## Limitações conhecidas
+## Notas
 
-- Sem front-end: é só a API (testada via HTTP/curl e testes automatizados).
-- Não há recuperação de senha nem cadastro público: usuários são criados por um admin.
+- Os e-mails de redefinição de senha usam o driver `log` por padrão (`MAIL_MAILER=log`): o link aparece em `storage/logs/laravel.log`. Para enviar e-mail de verdade, configure um SMTP no `.env`.
+- O painel web é intencionalmente simples (HTML + JavaScript puro). Ele cobre login e pedidos; a gestão de produtos, clientes e usuários é feita pela API.
+- O cadastro público está aberto: qualquer pessoa pode criar uma conta de vendedor. Em produção, restrinja ou desligue essa rota.

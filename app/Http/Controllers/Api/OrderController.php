@@ -14,7 +14,7 @@ class OrderController extends Controller
 {
     public function index()
     {
-        return OrderResource::collection(Order::with('items')->latest()->paginate(15));
+        return OrderResource::collection(Order::with('items')->latest()->paginate(max(1, min(request()->integer('per_page', 15), 100))));
     }
 
     public function show(Order $order)

@@ -24,3 +24,7 @@ Route::post('/logout', [App\Http\Controllers\Api\AuthController::class, 'logout'
 
 Route::apiResource('users', App\Http\Controllers\Api\UserController::class)
     ->middleware('auth:sanctum');
+
+Route::post('/register', [App\Http\Controllers\Api\AuthController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/forgot-password', [App\Http\Controllers\Api\AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+Route::post('/reset-password', [App\Http\Controllers\Api\AuthController::class, 'resetPassword'])->middleware('throttle:5,1');

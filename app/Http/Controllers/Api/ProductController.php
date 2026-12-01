@@ -14,7 +14,7 @@ class ProductController extends Controller
 {
     public function index()
     {
-        return ProductResource::collection(Product::paginate(15));
+        return ProductResource::collection(Product::paginate(max(1, min(request()->integer('per_page', 15), 100))));
     }
 
     public function store(StoreProductRequest $request)

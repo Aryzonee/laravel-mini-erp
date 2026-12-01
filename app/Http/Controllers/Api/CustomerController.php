@@ -13,7 +13,7 @@ class CustomerController extends Controller
 {
     public function index()
     {
-        return CustomerResource::collection(Customer::paginate(15));
+        return CustomerResource::collection(Customer::paginate(max(1, min(request()->integer('per_page', 15), 100))));
     }
 
     public function store(StoreCustomerRequest $request)

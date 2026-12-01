@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini ERP – Painel</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #1f2430; }
+  header { background: #1f2430; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+  main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+  section { background: #fff; border-radius: 8px; padding: 16px 20px; box-shadow: 0 1px 3px #0002; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+  input, select, button { font: inherit; padding: 7px 10px; border: 1px solid #c8ccd4; border-radius: 6px; }
+  button { background: #3b5bdb; color: #fff; border-color: #3b5bdb; cursor: pointer; }
+  button.link { background: none; border: 0; color: #fff; text-decoration: underline; padding: 0; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .msg { margin-top: 10px; min-height: 1.2em; }
+  .erro { color: #c92a2a; } .ok { color: #2b8a3e; }
+  #login { max-width: 360px; margin: 80px auto; }
+  #login form { flex-direction: column; align-items: stretch; }
+  [hidden] { display: none !important; }
+</style>
+
+<body>
+<main id="login" hidden>
+  <section>
+    <h2>Mini ERP – Entrar</h2>
+    <form id="form-login">
+      <input name="email" type="email" placeholder="E-mail" required>
+      <input name="password" type="password" placeholder="Senha" required>
+      <button>Entrar</button>
+    </form>
+    <div class="msg erro" id="msg-login"></div>
+  </section>
+</main>
+
+<div id="app" hidden>
+  <header><strong>Mini ERP</strong><span><span id="quem"></span> · <button class="link" id="sair">Sair</button></span></header>
+  <main>
+    <section>
+      <h2>Novo pedido</h2>
+      <form id="form-pedido">
+        <select id="sel-cliente" required></select>
+        <select id="sel-produto" required></select>
+        <input id="qtd" type="number" min="1" value="1" style="width:80px" required>
+        <button>Criar pedido</button>
+      </form>
+      <div class="msg" id="msg-pedido"></div>
+    </section>
+    <section><h2>Pedidos</h2><table id="tab-pedidos"></table></section>
+    <section><h2>Produtos</h2><table id="tab-produtos"></table></section>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const API = '/api';
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch(API + path, {
+    method,
+    headers: {
+      Accept: 'application/json', 'Content-Type': 'application/json',
+      ...(localStorage.token ? { Authorization: 'Bearer ' + localStorage.token } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401 && path !== '/login') { sair(); throw new Error('Sessão expirada.'); }
+  const data = res.status === 204 ? null : await res.json();
+  if (!res.ok) throw new Error(data?.message || 'Erro ' + res.status);
+  return data;
+}
+
+function sair() { delete localStorage.token; mostrar(); }
+
+function mostrar() {
+  const logado = !!localStorage.token;
+  $('login').hidden = logado;
+  $('app').hidden = !logado;
+  if (logado) carregar();
+}
+
+async function carregar() {
+  const [clientes, produtos, pedidos, eu] = await Promise.all([
+    api('/customers?per_page=100'), api('/products?per_page=100'), api('/orders?per_page=20'), api('/user'),
+  ]);
+  $('quem').textContent = eu.email;
+  $('sel-cliente').innerHTML = clientes.data.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('sel-produto').innerHTML = produtos.data
+    .filter((p) => p.stock > 0)
+    .map((p) => `<option value="${p.id}">${esc(p.name)} (${p.stock} em estoque)</option>`).join('');
+  const nomes = Object.fromEntries(clientes.data.map((c) => [c.id, c.name]));
+  $('tab-pedidos').innerHTML = '<tr><th>#</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Status</th></tr>' +
+    pedidos.data.map((o) => `<tr><td>${o.id}</td><td>${esc(nomes[o.customer_id] ?? '#' + o.customer_id)}</td>
+      <td>${o.items.reduce((n, i) => n + i.quantity, 0)}</td><td>${money(o.total)}</td><td>${esc(o.status)}</td></tr>`).join('');
+  $('tab-produtos').innerHTML = '<tr><th>Produto</th><th>SKU</th><th>Preço</th><th>Estoque</th></tr>' +
+    produtos.data.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.sku)}</td><td>${money(p.price)}</td><td>${p.stock}</td></tr>`).join('');
+}
+
+$('form-login').onsubmit = async (e) => {
+  e.preventDefault();
+  $('msg-login').textContent = '';
+  try {
+    const f = new FormData(e.target);
+    localStorage.token = (await api('/login', 'POST', { email: f.get('email'), password: f.get('password') })).token;
+    mostrar();
+  } catch (err) { $('msg-login').textContent = err.message; }
+};
+
+$('form-pedido').onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = $('msg-pedido');
+  try {
+    const r = await api('/orders', 'POST', {
+      customer_id: +$('sel-cliente').value,
+      items: [{ product_id: +$('sel-produto').value, quantity: +$('qtd').value }],
+    });
+    msg.className = 'msg ok'; msg.textContent = `Pedido #${r.data.id} criado: ${money(r.data.total)}.`;
+    carregar();
+  } catch (err) { msg.className = 'msg erro'; msg.textContent = err.message; }
+};
+
+$('sair').onclick = async () => { try { await api('/logout', 'POST'); } catch {} sair(); };
+mostrar();
+</script>
