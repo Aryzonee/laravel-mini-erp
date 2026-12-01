@@ -21,3 +21,6 @@ Route::post('/login', [App\Http\Controllers\Api\AuthController::class, 'login'])
     ->middleware('throttle:5,1'); // 5 tentativas por minuto: freia força bruta
 Route::post('/logout', [App\Http\Controllers\Api\AuthController::class, 'logout'])
     ->middleware('auth:sanctum');
+
+Route::apiResource('users', App\Http\Controllers\Api\UserController::class)
+    ->middleware('auth:sanctum');

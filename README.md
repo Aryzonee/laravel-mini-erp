@@ -67,6 +67,7 @@ Todas as rotas, exceto `login`, exigem o header `Authorization: Bearer <token>`.
 | GET/POST | `/api/products` | Lista (paginada) / cria produto |
 | GET/PUT/PATCH/DELETE | `/api/products/{id}` | Detalha / atualiza / remove |
 | GET | `/api/orders`, `/api/orders/{id}` | Lista / detalha pedidos |
+| GET/POST/PUT/PATCH/DELETE | `/api/users`, `/api/users/{id}` | Gestão de usuários e perfis (somente `admin`) |
 | POST | `/api/orders` | Cria pedido e dá baixa no estoque |
 
 ### Exemplo
@@ -137,9 +138,9 @@ Cada usuário tem um `role`: `admin` ou `seller` (padrão). As regras ficam em *
 | Cadastrar cliente | ✅ | ✅ |
 | Alterar/excluir cliente | ❌ | ✅ |
 | Criar/alterar/excluir produto | ❌ | ✅ |
+| Gerir usuários e perfis | ❌ | ✅ |
 
-O `role` não está no `#[Fillable]` do `User`, então não dá para virar admin enviando `role` em uma requisição (há teste cobrindo isso). O seeder cria `admin@example.com` e `vendedor@example.com`, ambos com a senha `password` (uso local).
+O `role` não está no `#[Fillable]` do `User`: ele só é definido pelo `UserController`, que exige perfil de admin. A senha é gravada com hash e nunca aparece nas respostas. Trocar a senha ou o perfil de um usuário revoga os tokens dele, e um admin não pode excluir nem rebaixar a si mesmo (409). O seeder cria `admin@example.com` e `vendedor@example.com`, ambos com a senha `password` (uso local).
 
 ## Limitações conhecidas
 
-- Não há tela de gestão de usuários; o perfil é definido no banco/seeder.
