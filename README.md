@@ -47,6 +47,13 @@ php artisan test
 
 Cobrem autenticação, CRUD de clientes e produtos, validações e a regra de estoque (incluindo que o pedido recusado não altera o estoque nem cria registros).
 
+O teste de concorrência (`StockLockTest`) prova que o `lockForUpdate` faz uma segunda conexão esperar a linha do produto. Ele só roda em MySQL (no SQLite é ignorado), com um banco vazio dedicado:
+
+```bash
+mysql -uroot -e "CREATE DATABASE mini_erp_test"
+DB_CONNECTION=mysql DB_DATABASE=mini_erp_test php artisan test
+```
+
 ## Endpoints
 
 Todas as rotas, exceto `login`, exigem o header `Authorization: Bearer <token>`. Envie sempre `Accept: application/json`.
@@ -121,5 +128,4 @@ tests/Feature/              testes da API
 
 ## Limitações conhecidas
 
-- O `lockForUpdate` que evita vendas simultâneas do mesmo estoque só tem efeito em MySQL/PostgreSQL, não em SQLite.
 - Não há controle de perfis/permissões: qualquer usuário autenticado acessa tudo.
