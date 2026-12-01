@@ -144,3 +144,5 @@ O `role` não está no `#[Fillable]` do `User`: ele só é definido pelo `UserCo
 
 ## Limitações conhecidas
 
+- Sem front-end: é só a API (testada via HTTP/curl e testes automatizados).
+- Não há recuperação de senha nem cadastro público: usuários são criados por um admin.
