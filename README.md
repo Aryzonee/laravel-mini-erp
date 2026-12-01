@@ -47,7 +47,7 @@ php artisan test
 
 Cobrem autenticação, CRUD de clientes e produtos, validações e a regra de estoque (incluindo que o pedido recusado não altera o estoque nem cria registros).
 
-O teste de concorrência (`StockLockTest`) prova que o `lockForUpdate` faz uma segunda conexão esperar a linha do produto. Ele só roda em MySQL (no SQLite é ignorado), com um banco vazio dedicado:
+Dois testes de concorrência só rodam em MySQL (no SQLite são ignorados): `StockLockTest` prova que o `lockForUpdate` faz uma segunda conexão esperar a linha do produto, e `ConcurrentOrdersTest` dispara 8 pedidos simultâneos (um processo PHP por pedido) para um produto com estoque 3 e confere que exatamente 3 são aceitos, 5 recebem 422, o estoque termina em 0 e nenhum pedido fica pela metade. Sem o `lockForUpdate`, o segundo teste falha. Use um banco vazio dedicado:
 
 ```bash
 mysql -uroot -e "CREATE DATABASE mini_erp_test"
@@ -143,4 +143,3 @@ O `role` não está no `#[Fillable]` do `User`, então não dá para virar admin
 ## Limitações conhecidas
 
 - Não há tela de gestão de usuários; o perfil é definido no banco/seeder.
-- O teste de concorrência cobre o `lockForUpdate`, não o endpoint de pedidos sob requisições paralelas reais.
