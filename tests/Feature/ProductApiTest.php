@@ -13,7 +13,7 @@ class ProductApiTest extends TestCase
 
     public function test_cria_produto_com_dados_validos(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->admin()->create());
 
         $response = $this->postJson('/api/products', [
             'name' => 'Notebook Dell',
@@ -35,7 +35,7 @@ class ProductApiTest extends TestCase
     }
     public function test_nao_cria_produto_com_preco_negativo(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->admin()->create());
     
         $response = $this->postJson('/api/products', [
             'name' => 'Notebook Dell',

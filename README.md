@@ -33,7 +33,7 @@ php artisan serve
 
 No Windows (PowerShell), troque `cp` por `copy`. O arquivo `database/database.sqlite` é criado pela migration se não existir.
 
-A API fica em `http://127.0.0.1:8000/api`. O seeder cria o usuário `admin@example.com` (senha `password`, apenas para uso local), 10 clientes e 20 produtos.
+A API fica em `http://127.0.0.1:8000/api`. O seeder cria os usuários `admin@example.com` e `vendedor@example.com` (senha `password`, apenas para uso local), 10 clientes e 20 produtos.
 
 ### Usando MySQL
 
@@ -126,6 +126,21 @@ database/                   migrations, factories e seeder
 tests/Feature/              testes da API
 ```
 
+## Perfis de permissão
+
+Cada usuário tem um `role`: `admin` ou `seller` (padrão). As regras ficam em *Policies* (`app/Policies`) e são aplicadas nos Form Requests e nos controllers; quem não pode recebe **403**.
+
+| Ação | `seller` (vendedor) | `admin` |
+|---|---|---|
+| Listar/ver produtos, clientes e pedidos | ✅ | ✅ |
+| Criar pedido | ✅ | ✅ |
+| Cadastrar cliente | ✅ | ✅ |
+| Alterar/excluir cliente | ❌ | ✅ |
+| Criar/alterar/excluir produto | ❌ | ✅ |
+
+O `role` não está no `#[Fillable]` do `User`, então não dá para virar admin enviando `role` em uma requisição (há teste cobrindo isso). O seeder cria `admin@example.com` e `vendedor@example.com`, ambos com a senha `password` (uso local).
+
 ## Limitações conhecidas
 
-- Não há controle de perfis/permissões: qualquer usuário autenticado acessa tudo.
+- Não há tela de gestão de usuários; o perfil é definido no banco/seeder.
+- O teste de concorrência cobre o `lockForUpdate`, não o endpoint de pedidos sob requisições paralelas reais.

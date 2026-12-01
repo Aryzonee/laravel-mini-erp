@@ -7,6 +7,7 @@ use App\Http\Requests\StoreCustomerRequest;
 use App\Http\Requests\UpdateCustomerRequest;
 use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
+use Illuminate\Support\Facades\Gate;
 
 class CustomerController extends Controller
 {
@@ -34,6 +35,8 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer)
     {
+        Gate::authorize('delete', $customer);
+
         if ($customer->orders()->exists()) {
             return response()->json(['message' => 'Cliente possui pedidos e não pode ser excluído.'], 409);
         }

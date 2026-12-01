@@ -14,7 +14,7 @@ class CustomerApiTest extends TestCase
 
     public function test_cria_cliente(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->admin()->create());
 
         $this->postJson('/api/customers', ['name' => 'Ana', 'email' => 'ana@teste.com'])
             ->assertCreated();
@@ -24,7 +24,7 @@ class CustomerApiTest extends TestCase
 
     public function test_recusa_email_duplicado(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->admin()->create());
         Customer::factory()->create(['email' => 'ana@teste.com']);
 
         $this->postJson('/api/customers', ['name' => 'Outra', 'email' => 'ana@teste.com'])
@@ -33,7 +33,7 @@ class CustomerApiTest extends TestCase
 
     public function test_atualiza_mantendo_o_proprio_email(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->admin()->create());
         $customer = Customer::factory()->create(['email' => 'ana@teste.com']);
 
         $this->putJson("/api/customers/{$customer->id}", ['name' => 'Ana Maria', 'email' => 'ana@teste.com'])
@@ -43,7 +43,7 @@ class CustomerApiTest extends TestCase
 
     public function test_nao_exclui_cliente_com_pedidos(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->admin()->create());
         $customer = Customer::factory()->create();
         $customer->orders()->create(['status' => 'pending']);
 
@@ -54,7 +54,7 @@ class CustomerApiTest extends TestCase
 
     public function test_exclui_cliente_sem_pedidos(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->admin()->create());
         $customer = Customer::factory()->create();
 
         $this->deleteJson("/api/customers/{$customer->id}")->assertNoContent();
